@@ -115,7 +115,7 @@ pipeline {
                         SHORT_SHA="$(echo "${GIT_COMMIT:-unknown}" | cut -c1-7)"
                         bunx wrangler versions deploy "${UPLOADED_VERSION_ID}@100%" \
                             -y \
-                            -m "Jenkins #${BUILD_NUMBER} (${SHORT_SHA})"
+                            --message "Jenkins #${BUILD_NUMBER} (${SHORT_SHA})"
                     '''
                 }
             }
