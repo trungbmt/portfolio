@@ -1,3 +1,5 @@
+import groovy.json.JsonOutput
+
 pipeline {
     agent {
         docker {
@@ -85,10 +87,26 @@ pipeline {
                             script: "sed -n 's/.*Worker Version ID: \\([a-f0-9-]*\\).*/\\1/p' upload.log | head -n 1",
                             returnStdout: true
                         ).trim()
+                        env.PREVIEW_URL = sh(
+                            script: "sed -n 's/.*Version Preview URL: \\(https:\\/\\/[^ ]*\\).*/\\1/p' upload.log | head -n 1",
+                            returnStdout: true
+                        ).trim()
                         if (!env.UPLOADED_VERSION_ID) {
                             error('Failed to extract Worker Version ID from wrangler versions upload output.')
                         }
-                        echo "Version uploaded -> Version ID: ${env.UPLOADED_VERSION_ID}"
+                        def commitSha = env.GIT_COMMIT ?: ''
+                        def shortSha = commitSha ? commitSha.take(7) : 'unknown'
+                        writeFile file: 'release-manifest.json', text: JsonOutput.prettyPrint(JsonOutput.toJson([
+                            schemaVersion: 1,
+                            buildNumber: env.BUILD_NUMBER,
+                            commitSha: commitSha,
+                            shortSha: shortSha,
+                            versionId: env.UPLOADED_VERSION_ID,
+                            previewUrl: env.PREVIEW_URL ?: null,
+                            createdAt: new Date().format("yyyy-MM-dd'T'HH:mm:ss'Z'", TimeZone.getTimeZone('UTC')),
+                        ]))
+                        archiveArtifacts artifacts: 'release-manifest.json', fingerprint: true
+                        echo "Version uploaded -> Version ID: ${env.UPLOADED_VERSION_ID} | Preview URL: ${env.PREVIEW_URL ?: 'N/A'}"
                     }
                 }
             }
@@ -106,7 +124,7 @@ pipeline {
             }
             steps {
                 input(
-                    message: "Version ${env.UPLOADED_VERSION_ID} uploaded! Deploy to trungpd.space?",
+                    message: "Version ${env.UPLOADED_VERSION_ID} uploaded! Deploy to trungpd.space?\nPreview URL: ${env.PREVIEW_URL ?: 'N/A'}",
                     ok: 'Deploy to Production'
                 )
             }
