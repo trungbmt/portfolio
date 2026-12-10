@@ -1,0 +1,50 @@
+pipeline {
+    agent {
+        docker {
+            image 'oven/bun:1'
+            label 'docker-agent'
+            args '--network host'
+        }
+    }
+
+    parameters {
+        string(
+            name: 'VERSION_ID',
+            defaultValue: '',
+            trim: true,
+            description: 'Cloudflare Worker Version ID (from release-manifest.json). Leave blank to rollback to the previous deployment.'
+        )
+    }
+
+    options {
+        skipDefaultCheckout(true)
+        timeout(time: 10, unit: 'MINUTES')
+        buildDiscarder(logRotator(numToKeepStr: '20'))
+    }
+
+    stages {
+        stage('Rollback Cloudflare Worker') {
+            steps {
+                withCredentials([file(credentialsId: 'portfolio_env_master', variable: 'ENV_FILE')]) {
+                    sh '''
+                        set -e
+                        set -a
+                        . "$ENV_FILE"
+                        set +a
+                        if [ -n "${VERSION_ID:-}" ]; then
+                            bunx wrangler@4.107.0 rollback "$VERSION_ID" \
+                                --name portfolio \
+                                -y \
+                                -m "Rollback from Jenkins #${BUILD_NUMBER}"
+                        else
+                            bunx wrangler@4.107.0 rollback \
+                                --name portfolio \
+                                -y \
+                                -m "Rollback from Jenkins #${BUILD_NUMBER}"
+                        fi
+                    '''
+                }
+            }
+        }
+    }
+}

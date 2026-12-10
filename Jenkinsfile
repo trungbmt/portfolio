@@ -9,20 +9,6 @@ pipeline {
         }
     }
 
-    parameters {
-        booleanParam(
-            name: 'ROLLBACK',
-            defaultValue: false,
-            description: 'Master only: rollback trungpd.space immediately without rebuilding.'
-        )
-        string(
-            name: 'ROLLBACK_VERSION_ID',
-            defaultValue: '',
-            trim: true,
-            description: 'Optional Cloudflare Worker Version ID to rollback to. Leave blank to rollback to the previous deployment.'
-        )
-    }
-
     options {
         timeout(time: 45, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '20'))
@@ -35,27 +21,18 @@ pipeline {
 
     stages {
         stage('Install dependencies') {
-            when {
-                expression { !params.ROLLBACK }
-            }
             steps {
                 sh 'bun install --frozen-lockfile'
             }
         }
 
         stage('Lint') {
-            when {
-                expression { !params.ROLLBACK }
-            }
             steps {
                 sh 'bun run lint'
             }
         }
 
         stage('Build') {
-            when {
-                expression { !params.ROLLBACK }
-            }
             steps {
                 sh 'bun run build'
             }
@@ -63,10 +40,7 @@ pipeline {
 
         stage('Upload Preview Version') {
             when {
-                allOf {
-                    branch 'master'
-                    expression { !params.ROLLBACK }
-                }
+                branch 'master'
             }
             steps {
                 withCredentials([file(credentialsId: 'portfolio_env_master', variable: 'ENV_FILE')]) {
@@ -114,10 +88,7 @@ pipeline {
 
         stage('Approve Production Cutover') {
             when {
-                allOf {
-                    branch 'master'
-                    expression { !params.ROLLBACK }
-                }
+                branch 'master'
             }
             options {
                 timeout(time: 30, unit: 'MINUTES')
@@ -132,10 +103,7 @@ pipeline {
 
         stage('Deploy to Production') {
             when {
-                allOf {
-                    branch 'master'
-                    expression { !params.ROLLBACK }
-                }
+                branch 'master'
             }
             steps {
                 withCredentials([file(credentialsId: 'portfolio_env_master', variable: 'ENV_FILE')]) {
@@ -148,30 +116,6 @@ pipeline {
                         bunx wrangler versions deploy "${UPLOADED_VERSION_ID}@100%" \
                             -y \
                             -m "Jenkins #${BUILD_NUMBER} (${SHORT_SHA})"
-                    '''
-                }
-            }
-        }
-
-        stage('Rollback Production') {
-            when {
-                allOf {
-                    branch 'master'
-                    expression { params.ROLLBACK }
-                }
-            }
-            steps {
-                withCredentials([file(credentialsId: 'portfolio_env_master', variable: 'ENV_FILE')]) {
-                    sh '''
-                        set -e
-                        set -a
-                        . "$ENV_FILE"
-                        set +a
-                        if [ -n "${ROLLBACK_VERSION_ID:-}" ]; then
-                            bunx wrangler rollback "$ROLLBACK_VERSION_ID" -y -m "Rollback from Jenkins #${BUILD_NUMBER}"
-                        else
-                            bunx wrangler rollback -y -m "Rollback from Jenkins #${BUILD_NUMBER}"
-                        fi
                     '''
                 }
             }
