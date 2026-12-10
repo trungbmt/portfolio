@@ -41,15 +41,19 @@ export default function Portfolio() {
   }, [openId, openPostId]);
 
   useEffect(() => {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (saved === "en" || saved === "vi") setLangState(saved);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved === "en" || saved === "vi") setLangState(saved);
 
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    if (savedTheme === "light") {
-      setDark(false);
-    } else if (savedTheme === "dark") {
-      setDark(true);
-    }
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === "light") {
+        setDark(false);
+      } else if (savedTheme === "dark") {
+        setDark(true);
+      }
+    });
 
     const handleThemeEvent = (e: Event) => {
       const customEvent = e as CustomEvent<string>;
@@ -68,6 +72,7 @@ export default function Portfolio() {
     window.addEventListener(LANG_CHANGE_EVENT, handleLangEvent);
 
     return () => {
+      cancelled = true;
       window.removeEventListener(THEME_CHANGE_EVENT, handleThemeEvent);
       window.removeEventListener(LANG_CHANGE_EVENT, handleLangEvent);
     };

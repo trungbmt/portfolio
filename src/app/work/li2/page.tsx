@@ -581,17 +581,21 @@ export default function Li2ArchitecturePage() {
 
   // Sync theme & language with localStorage and global events
   useEffect(() => {
-    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-    if (savedTheme === "light") {
-      setDark(false);
-    } else if (savedTheme === "dark") {
-      setDark(true);
-    }
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === "light") {
+        setDark(false);
+      } else if (savedTheme === "dark") {
+        setDark(true);
+      }
 
-    const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
-    if (savedLang === "en" || savedLang === "vi") {
-      setLang(savedLang);
-    }
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === "en" || savedLang === "vi") {
+        setLang(savedLang);
+      }
+    });
 
     const handleThemeEvent = (e: Event) => {
       const customEvent = e as CustomEvent<string>;
@@ -610,6 +614,7 @@ export default function Li2ArchitecturePage() {
     window.addEventListener(LANG_CHANGE_EVENT, handleLangEvent);
 
     return () => {
+      cancelled = true;
       window.removeEventListener(THEME_CHANGE_EVENT, handleThemeEvent);
       window.removeEventListener(LANG_CHANGE_EVENT, handleLangEvent);
     };

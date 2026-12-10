@@ -3,6 +3,7 @@ pipeline {
         docker {
             image 'oven/bun:1-alpine'
             label 'docker-agent'
+            args '--network host'
         }
     }
 

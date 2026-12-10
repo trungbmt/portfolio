@@ -13,11 +13,18 @@ export default function CheckoutPage() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    const resolved: Lang = saved === "vi" ? "vi" : "en";
-    setLang(resolved);
-    setNote(getCheckoutStrings(resolved).defaultNote);
-    setMounted(true);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      const saved = localStorage.getItem(LANG_STORAGE_KEY);
+      const resolved: Lang = saved === "vi" ? "vi" : "en";
+      setLang(resolved);
+      setNote(getCheckoutStrings(resolved).defaultNote);
+      setMounted(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (!mounted) return null;
