@@ -15,17 +15,24 @@ export default function CartFab() {
   const pathname = usePathname();
 
   useEffect(() => {
-    setInCart(localStorage.getItem(STORAGE_KEY) === "1");
-    const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
-    if (savedLang === "en" || savedLang === "vi") setLang(savedLang);
-    setMounted(true);
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setInCart(localStorage.getItem(STORAGE_KEY) === "1");
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === "en" || savedLang === "vi") setLang(savedLang);
+      setMounted(true);
+    });
 
     function handleLangChange(e: Event) {
       const next = (e as CustomEvent<Lang>).detail;
       if (next === "en" || next === "vi") setLang(next);
     }
     window.addEventListener(LANG_CHANGE_EVENT, handleLangChange);
-    return () => window.removeEventListener(LANG_CHANGE_EVENT, handleLangChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(LANG_CHANGE_EVENT, handleLangChange);
+    };
   }, []);
 
   if (!mounted || pathname === "/checkout") return null;

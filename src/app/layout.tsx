@@ -34,6 +34,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const buildSha = process.env.NEXT_PUBLIC_BUILD_SHA;
+
   return (
     <html
       lang="en"
@@ -42,6 +44,14 @@ export default function RootLayout({
       <body>
         {children}
         <CartFab />
+        {buildSha ? (
+          <span
+            aria-label="Build commit SHA"
+            className="fixed bottom-2 right-2.5 z-40 pointer-events-none select-none font-mono text-[10px] tracking-wider opacity-35"
+          >
+            {buildSha.slice(0, 7)}
+          </span>
+        ) : null}
         <Script
           src="https://cdn.li2.ai/99c77832_f1f24eb488e15653a7f706fe276dfe53"
           strategy="afterInteractive"
