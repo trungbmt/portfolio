@@ -14,6 +14,7 @@ pipeline {
 
     environment {
         NEXT_TELEMETRY_DISABLED = '1'
+        NEXT_PUBLIC_BUILD_SHA = "${env.GIT_COMMIT ?: ''}"
     }
 
     stages {
