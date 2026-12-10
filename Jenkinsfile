@@ -1,7 +1,7 @@
 pipeline {
     agent {
         docker {
-            image 'oven/bun:1-alpine'
+            image 'oven/bun:1'
             label 'docker-agent'
             args '--network host'
         }
