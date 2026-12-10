@@ -71,9 +71,8 @@ pipeline {
                     script {
                         sh '''
                             set -e
-                            cp "$ENV_FILE" .env
                             set -a
-                            . ./.env
+                            . "$ENV_FILE"
                             set +a
                             bunx opennextjs-cloudflare build
                             SHORT_SHA="$(echo "${GIT_COMMIT:-unknown}" | cut -c1-7)"
@@ -86,14 +85,10 @@ pipeline {
                             script: "sed -n 's/.*Worker Version ID: \\([a-f0-9-]*\\).*/\\1/p' upload.log | head -n 1",
                             returnStdout: true
                         ).trim()
-                        env.PREVIEW_URL = sh(
-                            script: "sed -n 's/.*Version Preview URL: \\(https:\\/\\/[^ ]*\\).*/\\1/p' upload.log | head -n 1",
-                            returnStdout: true
-                        ).trim()
                         if (!env.UPLOADED_VERSION_ID) {
                             error('Failed to extract Worker Version ID from wrangler versions upload output.')
                         }
-                        echo "Preview ready -> Version ID: ${env.UPLOADED_VERSION_ID} | URL: ${env.PREVIEW_URL}"
+                        echo "Version uploaded -> Version ID: ${env.UPLOADED_VERSION_ID}"
                     }
                 }
             }
@@ -111,7 +106,7 @@ pipeline {
             }
             steps {
                 input(
-                    message: "Preview ready! Deploy Version ${env.UPLOADED_VERSION_ID} to trungpd.space?\nPreview URL: ${env.PREVIEW_URL ?: 'check upload log'}",
+                    message: "Version ${env.UPLOADED_VERSION_ID} uploaded! Deploy to trungpd.space?",
                     ok: 'Deploy to Production'
                 )
             }
@@ -128,9 +123,8 @@ pipeline {
                 withCredentials([file(credentialsId: 'portfolio_env_master', variable: 'ENV_FILE')]) {
                     sh '''
                         set -e
-                        cp "$ENV_FILE" .env
                         set -a
-                        . ./.env
+                        . "$ENV_FILE"
                         set +a
                         SHORT_SHA="$(echo "${GIT_COMMIT:-unknown}" | cut -c1-7)"
                         bunx wrangler versions deploy "${UPLOADED_VERSION_ID}@100%" \
@@ -152,9 +146,8 @@ pipeline {
                 withCredentials([file(credentialsId: 'portfolio_env_master', variable: 'ENV_FILE')]) {
                     sh '''
                         set -e
-                        cp "$ENV_FILE" .env
                         set -a
-                        . ./.env
+                        . "$ENV_FILE"
                         set +a
                         if [ -n "${ROLLBACK_VERSION_ID:-}" ]; then
                             bunx wrangler rollback "$ROLLBACK_VERSION_ID" -y -m "Rollback from Jenkins #${BUILD_NUMBER}"
