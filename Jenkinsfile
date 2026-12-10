@@ -2,7 +2,7 @@ pipeline {
     agent {
         docker {
             image 'oven/bun:1-alpine'
-            label 'wsl-agent'
+            label 'docker-agent'
         }
     }
 
