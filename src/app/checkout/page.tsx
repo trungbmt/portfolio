@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { type Lang, LANG_STORAGE_KEY, getCheckoutStrings } from "@/lib/content";
 
 export default function CheckoutPage() {
+  const brokenCiCheck: number = "intentional-error";
   const [lang, setLang] = useState<Lang>("en");
   const [note, setNote] = useState("");
   const [confirmed, setConfirmed] = useState(false);
