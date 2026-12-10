@@ -32,6 +32,23 @@ pipeline {
                 sh 'bun run build'
             }
         }
+        stage('Deploy to Cloudflare') {
+            when {
+                branch 'master'
+            }
+            steps {
+                withCredentials([file(credentialsId: 'portfolio_env_master', variable: 'ENV_FILE')]) {
+                    sh '''
+                        set -e
+                        cp "$ENV_FILE" .env
+                        set -a
+                        . ./.env
+                        set +a
+                        bun run deploy
+                    '''
+                }
+            }
+        }
     }
 
     post {
